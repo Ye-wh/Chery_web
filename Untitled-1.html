@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中控屏分屏策略竞品分析</title>
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+        }
+        
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 1.2rem;
+            max-width: 800px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        @media (max-width: 992px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f1f2f6;
+        }
+        
+        .card-title {
+            color: #2c3e50;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .chart-container {
+            width: 100%;
+            height: 400px;
+        }
+        
+        .brand-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+            justify-content: center;
+        }
+        
+        .brand-btn {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .brand-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+        
+        .brand-btn.active {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        
+        .table-container {
+            overflow-x: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        th, td {
+            padding: 12px 15px;
+            text-align: center;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        th {
+            background-color: #3498db;
+            color: white;
+            position: sticky;
+            top: 0;
+        }
+        
+        tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+        
+        tr:hover {
+            background-color: #e8f4fc;
+        }
+        
+        .feature-cell {
+            text-align: left;
+            font-weight: 500;
+        }
+        
+        .support-cell {
+            font-weight: bold;
+        }
+        
+        .supported {
+            color: #27ae60;
+        }
+        
+        .partial {
+            color: #f39c12;
+        }
+        
+        .not-supported {
+            color: #e74c3c;
+        }
+        
+        /* 突出显示奇瑞行 */
+        tr.highlight-brand {
+            background-color: rgba(255, 215, 0, 0.1) !important;
+        }
+        
+        tr.highlight-brand:hover {
+            background-color: rgba(255, 215, 0, 0.2) !important;
+        }
+        
+        .summary {
+            margin-top: 30px;
+            padding: 25px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        .summary-title {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 1.8rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .conclusion {
+            line-height: 1.8;
+            font-size: 1.1rem;
+            color: #34495e;
+        }
+        
+        .highlight {
+            background: linear-gradient(120deg, #a1c4fd 0%, #c2e9fb 100%);
+            padding: 2px 8px;
+            border-radius: 5px;
+            font-weight: 600;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            color: rgba(255, 255, 255, 0.8);
+            padding: 20px;
+            font-size: 1rem;
+        }
+        
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 15px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.9rem;
+        }
+        
+        .legend-color {
+            width: 15px;
+            height: 15px;
+            border-radius: 3px;
+        }
+        
+        /* 奇瑞特殊样式 */
+        .chery-brand {
+            border: 2px solid #ff6b6b;
+            background-color: #ff6b6b;
+            color: white;
+        }
+        
+        .chery-cell {
+            background-color: rgba(255, 107, 107, 0.1) !important;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-desktop"></i> 中控屏分屏策略竞品分析</h1>
+            <p class="subtitle">对比分析各品牌汽车中控屏在分屏功能上的支持情况，包括固定分屏、布局记忆、交互方式等核心功能</p>
+        </header>
+        
+        <div class="dashboard">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title"><i class="fas fa-chart-radar"></i> 功能分布雷达图</h2>
+                </div>
+                <div id="radar-chart" class="chart-container"></div>
+                <div class="brand-selector" id="brand-selector">
+                    <!-- 品牌选择按钮将通过JS动态生成 -->
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title"><i class="fas fa-chart-bar"></i> 功能支持度对比</h2>
+                </div>
+                <div id="bar-chart" class="chart-container"></div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title"><i class="fas fa-table"></i> 详细功能对比表</h2>
+            </div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>功能特性</th>
+                            <th>蔚来乐道L90</th>
+                            <th>理想L8</th>
+                            <th>比亚迪海豹</th>
+                            <th>小米SU7</th>
+                            <th>华为享界S9</th>
+                            <th>小鹏P7</th>
+                            <th class="chery-cell">奇瑞</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="feature-cell">固定分屏桌面</td>
+                            <td class="support-cell not-supported">不支持</td>
+                            <td class="support-cell supported">支持</td>
+                            <td class="support-cell supported">支持</td>
+                            <td class="support-cell supported">支持</td>
+                            <td class="support-cell supported">支持</td>
+                            <td class="support-cell supported">支持</td>
+                            <td class="support-cell supported chery-cell">支持</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-cell">分屏布局记忆</td>
+                            <td class="support-cell not-supported">不支持</td>
+                            <td class="support-cell supported">支持</td>
+                            <td class="support-cell not-supported">不支持</td>
+                            <td class="support-cell supported">支持</td>
+                            <td class="support-cell supported">支持</td>
+                            <td class="support-cell supported">支持</td>
+                            <td class="support-cell supported chery-cell">支持</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-cell">三指滑动交互</td>
+                            <td class="support-cell supported">支持</td>
+                            <td class="support-cell supported">支持</td>
+                            <td class="support-cell not-supported">不支持</td>
+                            <td class="support-cell supported">支持</td>
+                            <td class="support-cell supported">支持</td>
+                            <td class="support-cell supported">支持</td>
+                            <td class="support-cell supported chery-cell">支持</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-cell">独立竖杆/分隔条</td>
+                            <td class="support-cell not-supported">不支持</td>
+                            <td class="support-cell not-supported">不支持</td>
+                            <td class="support-cell partial">部分支持</td>
+                            <td class="support-cell partial">部分支持</td>
+                            <td class="support-cell supported">支持</td>
+                            <td class="support-cell supported">支持</td>
+                            <td class="support-cell supported chery-cell">支持</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-cell">竖杆无级调节</td>
+                            <td class="support-cell not-supported">不支持</td>
+                            <td class="support-cell not-supported">不支持</td>
+                            <td class="support-cell not-supported">不支持</td>
+                            <td class="support-cell supported">支持</td>
+                            <td class="support-cell supported">支持</td>
+                            <td class="support-cell supported">支持</td>
+                            <td class="support-cell supported chery-cell">支持</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-cell">全局桌面切换手势</td>
+                            <td class="support-cell not-supported">不支持</td>
+                            <td class="support-cell not-supported">不支持</td>
+                            <td class="support-cell not-supported">不支持</td>
+                            <td class="support-cell not-supported">不支持</td>
+                            <td class="support-cell supported">支持</td>
+                            <td class="support-cell supported">支持</td>
+                            <td class="support-cell supported chery-cell">支持</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-cell">Home键分屏记忆</td>
+                            <td class="support-cell not-supported">不支持</td>
+                            <td class="support-cell supported">支持</td>
+                            <td class="support-cell not-supported">不支持</td>
+                            <td class="support-cell supported">支持</td>
+                            <td class="support-cell supported">支持</td>
+                            <td class="support-cell supported">支持</td>
+                            <td class="support-cell supported chery-cell">支持</td>
+                        </tr>
+                        <tr class="highlight-brand">
+                            <td class="feature-cell">跨屏内容流转</td>
+                            <td class="support-cell not-supported">不支持</td>
+                            <td class="support-cell supported">支持</td>
+                            <td class="support-cell not-supported">不支持</td>
+                            <td class="support-cell not-supported">不支持</td>
+                            <td class="support-cell supported">支持</td>
+                            <td class="support-cell not-supported">不支持</td>
+                            <td class="support-cell not-supported chery-cell">不支持</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: #27ae60;"></div>
+                    <span>支持</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: #f39c12;"></div>
+                    <span>部分支持</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: #e74c3c;"></div>
+                    <span>不支持</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="summary">
+            <h2 class="summary-title"><i class="fas fa-chart-pie"></i> 分析总结</h2>
+            <div class="conclusion">
+                <p>通过对七大汽车品牌中控屏分屏策略的分析，可以看出<span class="highlight">华为享界S9</span>在分屏功能上最为完善，支持全部8项功能特性。</p>
+                <p><span class="highlight">小鹏P7</span>和<span class="highlight">奇瑞</span>表现次之，支持7项功能，仅缺少"跨屏内容流转"功能。</p>
+                <p><span class="highlight">小米SU7</span>支持6项功能，表现中等，但在"独立竖杆/分隔条"上仅为部分支持，且缺少"全局桌面切换手势"和"跨屏内容流转"。</p>
+                <p><span class="highlight">理想L8</span>支持5项功能，主要集中在基础分屏功能上，缺少高级调节和交互功能。</p>
+                <p><span class="highlight">比亚迪海豹</span>和<span class="highlight">蔚来乐道L90</span>支持的功能较少，分别只有2项和1项，分屏体验较为有限。</p>
+                
+            </div>
+        </div>
+        
+    </div>
+
+    <script>
+        // 数据定义
+        const categories = ['固定分屏桌面', '分屏布局记忆', '三指滑动交互', '独立竖杆/分隔条',
+                           '竖杆无级调节', '全局桌面切换手势', 'Home键分屏记忆', '跨屏内容流转'];
+        
+        const brands = ['蔚来乐道L90', '理想L8', '比亚迪海豹', '小米SU7', '华为享界S9', '小鹏P7', '奇瑞'];
+        
+        const values = [
+            [0, 0, 1, 0, 0, 0, 0, 0],  // 蔚来
+            [1, 1, 1, 0, 0, 0, 1, 1],  // 理想
+            [1, 0, 0, 0.5, 0, 0, 0, 0],  // 比亚迪
+            [1, 1, 1, 0.5, 1, 0, 1, 0],  // 小米
+            [1, 1, 1, 1, 1, 1, 1, 1],  // 华为
+            [1, 1, 1, 1, 1, 1, 1, 0],  // 小鹏
+            [1, 1, 1, 1, 1, 1, 1, 0]   // 奇瑞
+        ];
+        
+        const colors = ['rgba(255, 0, 0, 0.7)', 'rgba(0, 255, 0, 0.7)', 'rgba(0, 0, 255, 0.7)',
+                       'rgba(255, 165, 0, 0.7)', 'rgba(128, 0, 128, 0.7)', 'rgba(0, 255, 255, 0.7)',
+                       'rgba(255, 107, 107, 0.9)']; // 奇瑞使用更醒目的颜色
+        
+        // 创建品牌选择按钮
+        const brandSelector = document.getElementById('brand-selector');
+        
+        // 添加"全部显示"按钮
+        const allButton = document.createElement('button');
+        allButton.className = 'brand-btn active';
+        allButton.textContent = '全部显示';
+        allButton.style.backgroundColor = '#3498db';
+        allButton.style.color = 'white';
+        allButton.dataset.brand = 'all';
+        brandSelector.appendChild(allButton);
+        
+        // 添加各品牌按钮
+        brands.forEach((brand, index) => {
+            const button = document.createElement('button');
+            button.className = 'brand-btn';
+            button.textContent = brand;
+            button.style.backgroundColor = colors[index].replace('rgba(', '').replace(')', '').split(',')[0] + ')';
+            button.style.color = 'white';
+            
+            // 为奇瑞品牌添加特殊样式
+            if (brand === '奇瑞') {
+                button.classList.add('chery-brand');
+            }
+            
+            button.dataset.index = index;
+            brandSelector.appendChild(button);
+        });
+        
+        // 当前显示的品牌索引（null表示显示全部）
+        let currentBrandIndex = null;
+        
+        // 创建雷达图
+        function createRadarChart(brandIndex = null) {
+            let radarData;
+            
+            if (brandIndex === null) {
+                // 显示所有品牌
+                radarData = brands.map((brand, i) => ({
+                    type: 'scatterpolar',
+                    r: [...values[i], values[i][0]],
+                    theta: [...categories, categories[0]],
+                    fill: 'toself',
+                    name: brand,
+                    line: { 
+                        color: colors[i],
+                        width: brand === '奇瑞' ? 4 : 2 // 奇瑞线条更粗
+                    },
+                    opacity: brand === '奇瑞' ? 0.9 : 0.7 // 奇瑞更不透明
+                }));
+            } else {
+                // 显示单个品牌
+                radarData = [{
+                    type: 'scatterpolar',
+                    r: [...values[brandIndex], values[brandIndex][0]],
+                    theta: [...categories, categories[0]],
+                    fill: 'toself',
+                    name: brands[brandIndex],
+                    line: { 
+                        color: colors[brandIndex],
+                        width: brands[brandIndex] === '奇瑞' ? 4 : 3
+                    },
+                    opacity: 0.9
+                }];
+            }
+            
+            const radarLayout = {
+                polar: {
+                    radialaxis: {
+                        visible: true,
+                        range: [0, 1],
+                        tickvals: [0, 0.5, 1],
+                        ticktext: ['不支持', '部分支持', '支持']
+                    }
+                },
+                showlegend: brandIndex === null, // 只在显示全部时显示图例
+                height: 400,
+                margin: { t: 40, b: 40, l: 100, r: 100 },
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)',
+                font: { color: '#2c3e50' }
+            };
+            
+            Plotly.newPlot('radar-chart', radarData, radarLayout);
+        }
+        
+        // 初始显示所有品牌
+        createRadarChart();
+        
+        // 添加按钮点击事件
+        document.querySelectorAll('.brand-btn').forEach(button => {
+            button.addEventListener('click', function() {
+                // 更新按钮活动状态
+                document.querySelectorAll('.brand-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                this.classList.add('active');
+                
+                // 更新雷达图
+                if (this.dataset.brand === 'all') {
+                    createRadarChart();
+                    currentBrandIndex = null;
+                } else {
+                    createRadarChart(parseInt(this.dataset.index));
+                    currentBrandIndex = parseInt(this.dataset.index);
+                }
+            });
+        });
+        
+        // 创建柱状图
+        const totalScores = values.map(brandValues => 
+            brandValues.reduce((sum, val) => sum + val, 0)
+        );
+        
+        // 为奇瑞设置特殊颜色
+        const barColors = colors.map((color, i) => 
+            brands[i] === '奇瑞' ? 'rgba(255, 107, 107, 1)' : color
+        );
+        
+        const barData = [{
+            x: brands,
+            y: totalScores,
+            type: 'bar',
+            marker: {
+                color: barColors,
+                line: {
+                    color: 'rgba(0,0,0,0.5)',
+                    width: 1.5
+                }
+            }
+        }];
+        
+        const barLayout = {
+            title: '各品牌分屏功能总支持度',
+            xaxis: { title: '汽车品牌', tickangle: -30 },
+            yaxis: { 
+                title: '支持度总分', 
+                range: [0, 8],
+                tickvals: [0, 1, 2, 3, 4, 5, 6, 7, 8]
+            },
+            height: 400,
+            paper_bgcolor: 'rgba(0,0,0,0)',
+            plot_bgcolor: 'rgba(0,0,0,0)',
+            font: { color: '#2c3e50' }
+        };
+        
+        Plotly.newPlot('bar-chart', barData, barLayout);
+    </script>
+</body>
+</html>
